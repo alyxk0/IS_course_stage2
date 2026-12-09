@@ -1,0 +1,90 @@
+BEGIN
+SET
+INSERT 0 20000
+INSERT 0 200
+INSERT 0 20000
+INSERT 0 200
+INSERT 0 20000
+INSERT 0 30000
+ANALYZE
+ANALYZE
+ANALYZE
+ANALYZE
+With indexes / student journal
+                                                      QUERY PLAN
+-----------------------------------------------------------------------------------------------------------------------
+ Index Only Scan using enrollment_student_idx on enrollment  (cost=0.29..10.07 rows=2 width=8) (actual rows=2 loops=1)
+   Index Cond: (student_id = 5)
+   Heap Fetches: 2
+   Buffers: shared hit=7
+ Planning:
+   Buffers: shared hit=30
+ Planning Time: 0.207 ms
+ Execution Time: 0.046 ms
+(8 rows)
+
+With indexes / practitioner assignments
+                                                              QUERY PLAN
+---------------------------------------------------------------------------------------------------------------------------------------
+ Index Only Scan using practitioner_account_idx on practitioner_assignment  (cost=0.29..10.07 rows=2 width=16) (actual rows=1 loops=1)
+   Index Cond: (practitioner_id = 3)
+   Heap Fetches: 1
+   Buffers: shared hit=4
+ Planning:
+   Buffers: shared hit=27
+ Planning Time: 0.172 ms
+ Execution Time: 0.026 ms
+(8 rows)
+
+With indexes / lecturer assignments
+                                                          QUERY PLAN
+------------------------------------------------------------------------------------------------------------------------------
+ Index Only Scan using lecturer_account_idx on lecturer_assignment  (cost=0.29..11.84 rows=3 width=8) (actual rows=1 loops=1)
+   Index Cond: (lecturer_id = 2)
+   Heap Fetches: 1
+   Buffers: shared hit=4
+ Planning:
+   Buffers: shared hit=24
+ Planning Time: 0.155 ms
+ Execution Time: 0.026 ms
+(8 rows)
+
+DROP INDEX
+Without added indexes / same predicates
+                                     QUERY PLAN
+------------------------------------------------------------------------------------
+ Seq Scan on enrollment  (cost=0.00..359.05 rows=2 width=8) (actual rows=2 loops=1)
+   Filter: (student_id = 5)
+   Rows Removed by Filter: 20002
+   Buffers: shared hit=109
+ Planning:
+   Buffers: shared hit=5
+ Planning Time: 0.102 ms
+ Execution Time: 0.628 ms
+(8 rows)
+
+                                            QUERY PLAN
+--------------------------------------------------------------------------------------------------
+ Seq Scan on practitioner_assignment  (cost=0.00..378.05 rows=2 width=16) (actual rows=1 loops=1)
+   Filter: (practitioner_id = 3)
+   Rows Removed by Filter: 20003
+   Buffers: shared hit=128
+ Planning:
+   Buffers: shared hit=4
+ Planning Time: 0.064 ms
+ Execution Time: 0.692 ms
+(8 rows)
+
+                                         QUERY PLAN
+---------------------------------------------------------------------------------------------
+ Seq Scan on lecturer_assignment  (cost=0.00..538.03 rows=3 width=8) (actual rows=1 loops=1)
+   Filter: (lecturer_id = 2)
+   Rows Removed by Filter: 30001
+   Buffers: shared hit=163
+ Planning:
+   Buffers: shared hit=4
+ Planning Time: 0.046 ms
+ Execution Time: 0.798 ms
+(8 rows)
+
+ROLLBACK
