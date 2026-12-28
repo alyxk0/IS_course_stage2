@@ -45,6 +45,7 @@ BEGIN
         NEW.group_id, NEW.offering_id, NEW.student_id, NEW.lab_no, NEW.version,
         OLD.points, NEW.points, OLD.comment, NEW.comment, NEW.author_id, NEW.updated_at
     );
+    PERFORM pg_notify('journal_changed', '');
     RETURN NULL;
 END;
 $$;
@@ -94,6 +95,35 @@ BEGIN
 END;
 $$;
 
+CREATE FUNCTION account_id(p_subject text) RETURNS bigint
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = journal, pg_catalog, pg_temp AS $$
+    SELECT id FROM account WHERE lms_subject = p_subject
+$$;
+
+CREATE FUNCTION available_journals(p_actor bigint)
+RETURNS TABLE (
+    offering_id bigint, group_id bigint, academic_year smallint, semester smallint,
+    stream_code text, group_code text, discipline text, can_edit boolean
+)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = journal, pg_catalog, pg_temp AS $$
+    SELECT j.offering_id, j.group_id, t.academic_year, t.semester, s.code, g.code,
+           d.title, a.practitioner_id IS NOT NULL
+    FROM group_journal j
+    JOIN study_group g ON g.id = j.group_id
+    JOIN offering o ON o.id = j.offering_id
+    JOIN stream s ON s.id = j.stream_id
+    JOIN term t ON t.id = s.term_id
+    JOIN discipline d ON d.id = o.discipline_id
+    LEFT JOIN practitioner_assignment a ON a.offering_id = j.offering_id
+        AND a.group_id = j.group_id AND a.practitioner_id = p_actor
+    WHERE a.practitioner_id IS NOT NULL
+       OR EXISTS (SELECT FROM lecturer_assignment l
+                  WHERE l.offering_id = j.offering_id AND l.lecturer_id = p_actor)
+       OR EXISTS (SELECT FROM enrollment e
+                  WHERE e.group_id = j.group_id AND e.student_id = p_actor)
+    ORDER BY t.academic_year, t.semester, d.title, s.code, g.code
+$$;
+
 CREATE FUNCTION journal_rows(
     p_actor bigint, p_offering bigint DEFAULT NULL, p_group bigint DEFAULT NULL,
     p_student bigint DEFAULT NULL, p_lab integer DEFAULT NULL
@@ -101,7 +131,7 @@ CREATE FUNCTION journal_rows(
     offering_id bigint, academic_year smallint, semester smallint, discipline text,
     group_id bigint, group_code text, student_id bigint, student_name text,
     lab_no integer, lab_title text, max_points numeric, points numeric,
-    comment text, version integer, total_points numeric
+    comment text, version integer, total_points numeric, stream_code text
 )
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = journal, pg_catalog, pg_temp AS $$
 BEGIN
@@ -121,7 +151,7 @@ BEGIN
         JOIN enrollment AS e USING (group_id)
         WHERE a.lecturer_id = p_actor
     ), cells AS (
-        SELECT o.id AS oid, t.academic_year AS ay, t.semester AS sem, d.title AS dt,
+        SELECT o.id AS oid, t.academic_year AS ay, t.semester AS sem, d.title AS dt, st.code AS sc,
                sg.id AS gid, sg.code AS gc, s.id AS sid, s.full_name AS sn,
                l.lab_no AS ln, l.title AS lt, l.max_points AS mp, g.points AS pts,
                g.comment AS note, coalesce(g.version, 0) AS ver,
@@ -141,7 +171,7 @@ BEGIN
           AND (p_student IS NULL OR s.id = p_student)
     )
     SELECT c.oid, c.ay, c.sem, c.dt, c.gid, c.gc, c.sid, c.sn,
-           c.ln, c.lt, c.mp, c.pts, c.note, c.ver, coalesce(c.total, 0)
+           c.ln, c.lt, c.mp, c.pts, c.note, c.ver, coalesce(c.total, 0), c.sc
     FROM cells AS c
     WHERE p_lab IS NULL OR c.ln = p_lab
     ORDER BY c.ay, c.sem, c.dt, c.gc, c.sn, c.sid, c.ln;
@@ -179,6 +209,18 @@ BEGIN
     ON CONFLICT (group_id, offering_id) DO NOTHING;
     INSERT INTO practitioner_assignment VALUES (p_group, p_offering, p_practitioner)
     ON CONFLICT (group_id, offering_id, practitioner_id) DO NOTHING;
+END;
+$$;
+
+CREATE PROCEDURE assign_lecturer(p_actor bigint, p_offering bigint, p_lecturer bigint)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = journal, pg_catalog, pg_temp AS $$
+BEGIN
+    PERFORM 1 FROM account WHERE id = p_actor AND is_admin FOR SHARE;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Administrator required' USING ERRCODE = '42501';
+    END IF;
+    INSERT INTO lecturer_assignment VALUES (p_offering, p_lecturer)
+    ON CONFLICT (offering_id, lecturer_id) DO NOTHING;
 END;
 $$;
 

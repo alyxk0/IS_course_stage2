@@ -71,6 +71,26 @@ BEGIN
         WHERE version = 3 AND old_points = 8.50 AND new_points = 9.25 AND author_id = 3) <> 1 THEN
         RAISE EXCEPTION 'Grade audit not recorded';
     END IF;
+    IF account_id('demo-student-a') IS DISTINCT FROM 5 OR account_id('unknown') IS NOT NULL
+        OR EXISTS (SELECT FROM available_journals(8))
+        OR (SELECT count(*) FROM available_journals(5)) <> 3
+        OR EXISTS (SELECT FROM available_journals(5) WHERE can_edit)
+        OR (SELECT count(*) FROM available_journals(2) WHERE stream_code = 'DEMO-1' AND NOT can_edit) <> 2
+        OR (SELECT count(*) FROM available_journals(3) WHERE can_edit) <> 1
+        OR EXISTS (SELECT FROM journal_rows(5,1,1,6))
+        OR (SELECT count(*) FROM journal_rows(2,1,2,7,1) WHERE stream_code = 'DEMO-1') <> 1 THEN
+        RAISE EXCEPTION 'Unexpected identity, journal permissions or filter results';
+    END IF;
+    BEGIN
+        CALL assign_lecturer(2,1,8);
+        RAISE EXCEPTION 'Non-admin assigned a lecturer';
+    EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+    CALL configure_group_journal(1,1,1,2);
+    CALL set_grade(2,1,1,5,1,9.50,'Separate grading permission',3);
+    IF NOT EXISTS (SELECT FROM available_journals(2) WHERE group_id = 1 AND can_edit)
+        OR EXISTS (SELECT FROM available_journals(2) WHERE group_id = 2 AND can_edit) THEN
+        RAISE EXCEPTION 'Incorrect scope of additional permission';
+    END IF;
     RAISE NOTICE 'OK: visibility, constraints, permissions, versions, grade history';
 END;
 $$;

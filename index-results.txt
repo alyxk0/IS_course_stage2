@@ -11,17 +11,20 @@ ANALYZE
 ANALYZE
 ANALYZE
 With indexes / student journal
-                                                      QUERY PLAN
------------------------------------------------------------------------------------------------------------------------
- Index Only Scan using enrollment_student_idx on enrollment  (cost=0.29..10.07 rows=2 width=8) (actual rows=2 loops=1)
-   Index Cond: (student_id = 5)
-   Heap Fetches: 2
-   Buffers: shared hit=7
+                                                 QUERY PLAN
+-------------------------------------------------------------------------------------------------------------
+ Bitmap Heap Scan on enrollment  (cost=4.30..11.52 rows=2 width=8) (actual rows=2 loops=1)
+   Recheck Cond: (student_id = 5)
+   Heap Blocks: exact=1
+   Buffers: shared hit=3
+   ->  Bitmap Index Scan on enrollment_student_idx  (cost=0.00..4.30 rows=2 width=0) (actual rows=2 loops=1)
+         Index Cond: (student_id = 5)
+         Buffers: shared hit=2
  Planning:
    Buffers: shared hit=30
- Planning Time: 0.207 ms
- Execution Time: 0.046 ms
-(8 rows)
+ Planning Time: 0.199 ms
+ Execution Time: 0.025 ms
+(11 rows)
 
 With indexes / practitioner assignments
                                                               QUERY PLAN
@@ -29,11 +32,11 @@ With indexes / practitioner assignments
  Index Only Scan using practitioner_account_idx on practitioner_assignment  (cost=0.29..10.07 rows=2 width=16) (actual rows=1 loops=1)
    Index Cond: (practitioner_id = 3)
    Heap Fetches: 1
-   Buffers: shared hit=4
+   Buffers: shared hit=3
  Planning:
    Buffers: shared hit=27
- Planning Time: 0.172 ms
- Execution Time: 0.026 ms
+ Planning Time: 0.164 ms
+ Execution Time: 0.024 ms
 (8 rows)
 
 With indexes / lecturer assignments
@@ -42,11 +45,11 @@ With indexes / lecturer assignments
  Index Only Scan using lecturer_account_idx on lecturer_assignment  (cost=0.29..11.84 rows=3 width=8) (actual rows=1 loops=1)
    Index Cond: (lecturer_id = 2)
    Heap Fetches: 1
-   Buffers: shared hit=4
+   Buffers: shared hit=3
  Planning:
    Buffers: shared hit=24
- Planning Time: 0.155 ms
- Execution Time: 0.026 ms
+ Planning Time: 0.165 ms
+ Execution Time: 0.034 ms
 (8 rows)
 
 DROP INDEX
@@ -59,8 +62,8 @@ Without added indexes / same predicates
    Buffers: shared hit=109
  Planning:
    Buffers: shared hit=5
- Planning Time: 0.102 ms
- Execution Time: 0.628 ms
+ Planning Time: 0.050 ms
+ Execution Time: 0.624 ms
 (8 rows)
 
                                             QUERY PLAN
@@ -71,8 +74,8 @@ Without added indexes / same predicates
    Buffers: shared hit=128
  Planning:
    Buffers: shared hit=4
- Planning Time: 0.064 ms
- Execution Time: 0.692 ms
+ Planning Time: 0.050 ms
+ Execution Time: 0.669 ms
 (8 rows)
 
                                          QUERY PLAN
@@ -83,8 +86,8 @@ Without added indexes / same predicates
    Buffers: shared hit=163
  Planning:
    Buffers: shared hit=4
- Planning Time: 0.046 ms
- Execution Time: 0.798 ms
+ Planning Time: 0.041 ms
+ Execution Time: 0.966 ms
 (8 rows)
 
 ROLLBACK
