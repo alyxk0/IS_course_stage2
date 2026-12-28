@@ -2,7 +2,7 @@
 
 Курсовая работа по информационным системам, этап 2. Коробов Алексей и Львова Елизавета, P3313.
 
-[Отчёт](Этап2.pdf) · [ER-модель](diagrams/er.svg) · [Даталогическая схема](diagrams/relational.svg) · [Анализ индексов](index-results.txt)
+[Отчёт PDF](Этап2.pdf) · [Отчёт Word](Этап2.docx) · [ER-модель](diagrams/er.svg) · [Даталогическая схема](diagrams/relational.svg) · [Анализ индексов](index-results.txt)
 
 Фрагменты ER-модели: [контекст](diagrams/er-context.svg), [назначения](diagrams/er-access.svg), [оценки](diagrams/er-grades.svg), [связь M:N](diagrams/er-many.svg).
 
